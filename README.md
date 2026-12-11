@@ -1,2 +1,6 @@
-# mealheiro
-Mealheiro: despesas do mês e contas, com os dados só no telemóvel
+# Mealheiro
+
+Despesas do mês (de 21 a 20) e contas por banco.
+Os dados ficam só no telemóvel de quem usa a app: este site tem apenas o código.
+
+https://joao-contas.github.io/mealheiro/
