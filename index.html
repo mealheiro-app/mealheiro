@@ -252,7 +252,7 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
     <div class="box">Apaga movimentos, saldos e categorias. Não tem volta.</div>
     <button class="btn" style="border-color:var(--warn);color:var(--warn)" id="apagarsim">Apagar tudo</button>
   </div>
-  <div class="sig">Mealheiro · by EvenJohn · versão 13</div>
+  <div class="sig">Mealheiro · by EvenJohn · versão 14</div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -780,13 +780,20 @@ async function buscarGmail(){
       try {
         var msg = null; msg = await gGet('messages/' + m.id + '?format=full', tok);
         // cada email traz também PDF informativos do banco: só interessa o do extrato
-        const all = pdfParts(msg.payload), ext = all.filter(p => /extrato/i.test(p.filename)), parts = ext.length ? ext : all.slice(0, 1);
-        if (!parts.length) throw new Error('email sem PDF');
+        const all = pdfParts(msg.payload);
+        if (!all.length) throw new Error('email sem PDF');
+        // o extrato chama-se "EXTRATO COMBINADO …"; os outros PDF (anexos, informações) não interessam
+        const rank = p => /^\s*extrato combinado/i.test(p.filename) ? 0 : /extrato/i.test(p.filename) && !/anexo|informa|formul/i.test(p.filename) ? 1 : 2;
+        const parts = all.slice().sort((x, y) => rank(x) - rank(y));
+        let ok1 = false, lastErr = null;
         for (const p of parts) {
-          const a = await gGet('messages/' + m.id + '/attachments/' + p.body.attachmentId, tok);
-          const r = await importPdf(new Blob([b64(a.data)], {type:'application/pdf'}));
-          added += r.n;
+          try {
+            const a = await gGet('messages/' + m.id + '/attachments/' + p.body.attachmentId, tok);
+            const r = await importPdf(new Blob([b64(a.data)], {type:'application/pdf'}));
+            added += r.n; ok1 = true; break;
+          } catch (e) { lastErr = e; }
         }
+        if (!ok1) throw lastErr || new Error('formato');
         (D.gmailDone = D.gmailDone || []).push(m.id); delete FL[m.id]; lidos++; save();
       } catch (e) { falhas++; console.warn(e);
         const hd = (msg && msg.payload && msg.payload.headers) || [], subj = (hd.find(h => /^subject$/i.test(h.name)) || {}).value || 'Extrato';
