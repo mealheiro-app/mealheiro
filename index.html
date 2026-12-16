@@ -18,7 +18,7 @@
 /* VOICE: sóbrio, poucas palavras. IDEA: uma planta de arquitetura das tuas contas: linhas finas, cotas, números grandes.
    PICTURE: o número do mês, grande e leve, sobre uma régua de categorias. COLOUR: pedra, tinta, um verde fundo só para o que cresce (poupança).
    TYPE: Inter Tight leve para números e títulos, Inter para o resto. LAYOUT: uma coluna, muito ar, réguas de 1px. */
-:root{color-scheme:light;--terra:#C4673F;--ochre:#D4A042;--sage:#6E9479;--slate:#4F6D8A;--rose:#B9809A;--umber:#8C7A5B;--steel:#7A9BA8;--olive:#9C9A5E;--plum:#6B6390;--sand:#C9B28F;--bg:#F2F1ED;--ink:#151515;--mute:#8A8984;--line:#D9D7D1;--soft:#E7E5E0;--save:#2F5D50;--saveS:#DDE6E1;--warn:#8C3B2E}
+:root{color-scheme:light;--terra:#C4673F;--ochre:#D4A042;--sage:#6E9479;--slate:#4F6D8A;--rose:#B9809A;--umber:#8C7A5B;--steel:#7A9BA8;--olive:#9C9A5E;--plum:#6B6390;--sand:#C9B28F;--bg:#F2F1ED;--ink:#151515;--mute:#63625D;--line:#D9D7D1;--soft:#E7E5E0;--save:#2F5D50;--saveS:#DDE6E1;--warn:#8C3B2E}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--terra:#D98260;--ochre:#E0B45E;--sage:#8DB397;--slate:#7C9BB8;--rose:#CF9DB3;--umber:#AD9A78;--steel:#98B7C3;--olive:#B8B67D;--plum:#9A92C2;--sand:#D9C4A3;--bg:#121212;--ink:#ECEAE5;--mute:#8C8A85;--line:#2B2A28;--soft:#1D1C1B;--save:#86BBA6;--saveS:#1E2A26;--warn:#D9897A}}
 *{box-sizing:border-box;min-width:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-of
 .cat.open{background:color-mix(in srgb,var(--c) 8%,var(--bg));margin:0 -10px;padding:0 10px}
 .ruler{display:flex;height:10px;margin-top:30px;background:var(--soft);overflow:hidden}
 .ruler i{display:block;height:100%;transition:flex-basis .9s cubic-bezier(.2,.8,.2,1);border-right:1px solid var(--bg)}
-.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
 </style>
 <div id="viewMes">
   <div class="per"><button id="prev" aria-label="Mês anterior">←</button><div class="pl"><span id="plabel"></span><small id="ptag"></small></div><button id="next" aria-label="Mês seguinte">→</button></div>
@@ -125,7 +125,7 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 .yb i{display:block;background:color-mix(in srgb,var(--slate) 30%,var(--bg));transition:height .9s cubic-bezier(.2,.8,.2,1)}
 .yb.on i{background:var(--slate)}
 .yb s{position:absolute;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--save);transition:bottom .9s}
-.yl{display:flex;gap:6px;margin-top:6px}.yl span{flex:1;text-align:center;font-size:10px;color:var(--mute)}
+.yl{display:flex;gap:6px;margin-top:6px}.yl span{flex:1;text-align:center;font-size:11.5px;color:var(--mute)}
 .yl span.on{color:var(--ink)}
 .lg{font-size:12px;color:var(--mute);margin-top:12px;display:flex;gap:16px}
 .lg span::before{content:"";display:inline-block;width:10px;height:6px;background:var(--slate);margin-right:6px;vertical-align:1px}
@@ -186,7 +186,7 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 .lnk.red{color:var(--warn)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;font-size:13px;transition:all .35s cubic-bezier(.2,.8,.2,1);z-index:20;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.sig{text-align:center;font-size:11px;color:var(--mute);margin-top:40px}
+.sig{text-align:center;font-size:12px;color:var(--mute);margin-top:40px}
 </style>
 <style>
 .lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
