@@ -186,6 +186,23 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .sig{text-align:center;font-size:11px;color:var(--mute);margin-top:40px}
 </style>
+<style>
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+.lock .brand{font-size:20px;margin-bottom:6px}.lock p{color:var(--mute);font-size:14px;margin:0 0 26px;text-align:center;min-height:21px}
+.pdots{display:flex;gap:14px;margin-bottom:34px}.pdots i{width:12px;height:12px;border-radius:50%;border:1px solid var(--ink);transition:background .15s}.pdots i.f{background:var(--ink)}
+.pdots.err{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.pad button{width:72px;height:72px;border-radius:50%;font:300 26px "Inter Tight",Inter,system-ui,sans-serif;border:1px solid var(--line);transition:background .15s}
+.pad button:active{background:var(--soft)}.pad button.k{border:0;font-size:18px;color:var(--mute)}
+.lock .lnk{max-width:280px;margin-top:22px}
+</style>
+<div class="lock" id="lock" hidden>
+  <div class="brand">Mealheiro</div>
+  <p id="lmsg">Escreve o teu PIN</p>
+  <div class="pdots" id="pdots"></div>
+  <div class="pad" id="pad"></div>
+  <button class="lnk" id="lforgot">Esqueci o PIN</button>
+</div>
 <button class="fab" id="fab" aria-label="Juntar gasto">+</button>
 <input type="file" id="file" accept=".json,.pdf,application/json,application/pdf" multiple hidden>
 
@@ -224,6 +241,9 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
   <button class="btn" id="abrir2">Abrir ficheiro ou extrato PDF</button>
   <button class="btn" id="exportar">Guardar uma cópia</button>
   <p class="sub" style="margin-top:16px">Os dados ficam só neste telemóvel. Guarda uma cópia de vez em quando: é com ela que recuperas tudo se mudares de telemóvel.</p>
+  <button class="btn" id="lockset">Proteger com PIN</button>
+  <button class="btn" id="lockbio" hidden>Usar impressão digital</button>
+  <button class="lnk" id="lockoff" hidden>Tirar o PIN</button>
   <button class="lnk red" id="apagar">Apagar tudo deste telemóvel</button>
   <div id="apagarok" hidden>
     <div class="box">Apaga movimentos, saldos e categorias. Não tem volta.</div>
@@ -730,6 +750,79 @@ async function buscarGmail(){
   finally { gBusy = false; btns.forEach(b => b && b.classList.remove('busy')); $('gmail').textContent = 'Buscar extratos'; }
 }
 ['gmail','gmail1','gmail2'].forEach(id => { const b = $(id); if (b) b.onclick = () => { $('menusheet').classList.remove('open'); buscarGmail(); }; });
+
+// ---------- bloqueio: PIN e impressão digital ----------
+const LKEY = 'mealheiro-lock';
+let LK = null; try { LK = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch(e) {}
+const enc = new TextEncoder();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+const unhex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x,16)));
+async function pinHash(pin, salt){ const k = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt: unhex(salt), iterations: 210000}, k, 256)); }
+function saveLock(){ try { if (LK) localStorage.setItem(LKEY, JSON.stringify(LK)); else localStorage.removeItem(LKEY); } catch(e){} }
+let pin = '', lmode = 'unlock', firstPin = '', hiddenAt = 0, locked = false;
+function drawDots(){ const d = $('pdots'); d.textContent = ''; const n = Math.max(4, pin.length); for (let i = 0; i < n; i++) { const it = document.createElement('i'); if (i < pin.length) it.className = 'f'; d.appendChild(it); } }
+function buildPad(){ const P = $('pad'); P.textContent = '';
+  [1,2,3,4,5,6,7,8,9,'bio',0,'del'].forEach(k => { const b = document.createElement('button');
+    if (k === 'bio') { b.className = 'k'; b.id = 'padbio'; b.textContent = 'Digital'; b.setAttribute('aria-label','Impressão digital'); b.onclick = bioUnlock; }
+    else if (k === 'del') { b.className = 'k'; b.textContent = 'Apagar'; b.onclick = () => { pin = pin.slice(0,-1); drawDots(); }; }
+    else { b.textContent = k; b.onclick = () => press(String(k)); }
+    P.appendChild(b); }); }
+function showLock(mode){ lmode = mode; pin = ''; locked = true; $('lock').hidden = false; drawDots();
+  $('lmsg').textContent = mode === 'unlock' ? 'Escreve o teu PIN' : mode === 'new' ? 'Escolhe um PIN de 4 números' : 'Repete o PIN';
+  $('padbio').style.visibility = (mode === 'unlock' && LK && LK.cred) ? 'visible' : 'hidden';
+  $('lforgot').hidden = mode !== 'unlock';
+  $('lforgot').textContent = mode === 'unlock' ? 'Esqueci o PIN' : 'Cancelar';
+  if (mode !== 'unlock') { $('lforgot').hidden = false; $('lforgot').textContent = 'Cancelar'; } }
+function hideLock(){ locked = false; $('lock').hidden = true; pin = ''; }
+function shake(msg){ const d = $('pdots'); d.classList.remove('err'); void d.offsetWidth; d.classList.add('err'); pin = ''; drawDots(); $('lmsg').textContent = msg; }
+async function press(k){
+  if (pin.length >= 6) return; pin += k; drawDots();
+  if (lmode === 'unlock') {
+    if (pin.length < (LK.len || 4)) return;
+    if (await pinHash(pin, LK.salt) === LK.hash) { hideLock(); render(); } else shake('PIN errado');
+  } else if (lmode === 'new') {
+    if (pin.length === 4) { firstPin = pin; showLock('repeat'); }
+  } else if (lmode === 'repeat') {
+    if (pin.length === firstPin.length) {
+      if (pin !== firstPin) { firstPin = ''; showLock('new'); $('lmsg').textContent = 'Não eram iguais. Escolhe outra vez'; return; }
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      LK = { salt, hash: await pinHash(pin, salt), len: pin.length, cred: LK && LK.cred || null }; saveLock();
+      hideLock(); if (window.PublicKeyCredential && !LK.cred) { toast('PIN guardado. Agora a impressão digital'); bioSetup(); } else { toast('PIN guardado'); }
+    }
+  }
+}
+async function bioSetup(){
+  try {
+    const cred = await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Mealheiro', id: location.hostname },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'mealheiro', displayName: 'Mealheiro' }, pubKeyCredParams: [{type:'public-key', alg:-7}, {type:'public-key', alg:-257}],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000 } });
+    LK.cred = hex(cred.rawId); saveLock(); toast('Impressão digital ligada');
+  } catch (e) { toast('Impressão digital não ligada. Podes ligá-la em ···'); }
+}
+async function bioUnlock(){
+  if (!LK || !LK.cred) return;
+  try { await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{type:'public-key', id: unhex(LK.cred)}], userVerification: 'required', rpId: location.hostname, timeout: 60000 } });
+    hideLock(); render(); } catch (e) { $('lmsg').textContent = 'Usa o PIN'; }
+}
+$('lforgot').onclick = () => {
+  if (lmode !== 'unlock') { hideLock(); return; }
+  $('lmsg').textContent = 'Sem o PIN só dá para apagar tudo e voltar a abrir uma cópia. Toca outra vez para apagar.';
+  if ($('lforgot').dataset.arm) { D = {rows:[], saldos:{}, rules:[], goal:null}; try { localStorage.removeItem(KEY); } catch(e){} LK = null; saveLock(); hideLock(); render(); toast('Apagado. Abre a tua cópia em Abrir ficheiro'); }
+  $('lforgot').dataset.arm = 1; $('lforgot').textContent = 'Apagar tudo e recomeçar';
+};
+$('lockset').onclick = () => { $('menusheet').classList.remove('open'); firstPin = ''; showLock('new'); };
+$('lockbio').onclick = () => { $('menusheet').classList.remove('open'); bioSetup(); };
+$('lockoff').onclick = () => { LK = null; saveLock(); toast('PIN tirado'); openMenu(); };
+const _openMenu = openMenu;
+openMenu = function(){ _openMenu(); $('lockset').textContent = LK ? 'Mudar o PIN' : 'Proteger com PIN';
+  $('lockbio').hidden = !(LK && !LK.cred && window.PublicKeyCredential); $('lockoff').hidden = !LK; };
+$('menu').onclick = openMenu;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (LK && !locked && hiddenAt && Date.now() - hiddenAt > 60000) showLock('unlock');
+});
+buildPad();
+if (LK) showLock('unlock');
 
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('show'),2400); }
 function confetti(){}
