@@ -113,6 +113,8 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 .mv>span:first-child{white-space:nowrap}.mv .t{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mv .a{white-space:nowrap;color:var(--ink)}
 .mv.m .t::before{content:"·  ";color:var(--save)}
 .hint{font-size:12px;color:var(--mute);padding:8px 0 12px}
+.mv.grp{color:var(--ink)}.mv.grp .cnt{color:var(--mute);font-size:12px}.mv.grp .t::after{content:"  ›";color:var(--mute)}.mv.grp.on .t::after{content:"  ⌄"}
+.mv.sub{padding-left:14px;background:color-mix(in srgb,var(--c) 6%,transparent)}
 </style>
   <h2><span>Por categoria</span><span id="ncat"></span></h2>
   <div id="cats"></div>
@@ -377,6 +379,24 @@ function render(){
 }
 
 // ---------- despesas ----------
+const openGrp = new Set();
+// Nome limpo do comerciante ou pessoa: tira números de cartão, referências, datas e prefixos do banco.
+function grpName(r){
+  let s = (r.t || '').trim(); if (r.t !== r.t0) return s || CATS[r.c].n;
+  s = s.replace(/^(COMPRA|COMPRAS|PAG(AMENTO)?|LEV(ANTAMENTO)?|TRF( MB WAY)?( P\/| DE)?|MB WAY( P\/)?|DD|DEB(ITO)?( DIRETO)?|TRF\. P\/O)\s+/i, '')
+       .replace(/\b\d{3,}\b/g, ' ').replace(/\b\d{1,2}[.\/-]\d{1,2}([.\/-]\d{2,4})?\b/g, ' ')
+       .replace(/\s+(PT|PRT|LISBOA|PORTO|GAIA|V\.?N\.? ?GAIA|MATOSINHOS)$/i, '').replace(/[*#]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return CATS[r.c].n;
+  return s.toLowerCase().replace(/(^|[\s\-\/])(\p{L})/gu, (m, p, l) => p + l.toUpperCase());
+}
+const grpKey = r => { const w = grpName(r).toUpperCase().split(' '); return w[0].length >= 6 ? w[0] : w.slice(0, 2).join(' '); };
+function mvRow(r){
+  const m = document.createElement('button'); m.className = 'mv fade' + (r.m ? ' m' : '');
+  const d = document.createElement('span'); d.textContent = (+r.d.slice(8,10)) + ' ' + MES[+r.d.slice(5,7)-1];
+  const t = document.createElement('span'); t.className='t'; t.textContent = r.t || CATS[r.c].n;
+  const a = document.createElement('span'); a.className='a'; a.textContent = eur2(r.v);
+  m.append(d,t,a); m.onclick = () => openCat(r); return m;
+}
 const CC = {comer:'terra', entregas:'ochre', super:'sage', casa:'umber', carro:'slate', compras:'rose', viagens:'steel', familia:'plum', ginasio:'olive', subs:'sand', amigos:'ochre', saude:'sage', empregada:'sand', animais:'olive', impostos:'umber', prendas:'rose', outros:'steel', _in:'save'};
 const COL = c => 'var(--' + (CC[c] || 'mute') + ')';
 function renderMes(){
@@ -411,13 +431,21 @@ function renderMes(){
     h.append(n, vv, p, bar); h.onclick = () => { selCat = selCat===c ? null : c; renderMes(); };
     box.appendChild(h);
     if (selCat === c) {
-      const hint = document.createElement('div'); hint.className='hint'; hint.textContent='Toca num movimento para mudar a categoria.'; box.appendChild(hint);
-      s.rs.filter(r => c === '_in' ? INCOME.has(r.c) : r.c === c).sort((a,b) => b.d.localeCompare(a.d)).forEach(r => {
-        const m = document.createElement('button'); m.className = 'mv fade' + (r.m ? ' m' : '');
-        const d = document.createElement('span'); d.textContent = (+r.d.slice(8,10)) + ' ' + MES[+r.d.slice(5,7)-1];
-        const t = document.createElement('span'); t.className='t'; t.textContent = r.t || CATS[r.c].n;
-        const a = document.createElement('span'); a.className='a'; a.textContent = eur2(r.v);
-        m.append(d,t,a); m.onclick = () => openCat(r); box.appendChild(m);
+      const hint = document.createElement('div'); hint.className='hint'; hint.textContent='Iguais estão juntos. Toca para ver cada um e mudar a categoria.'; box.appendChild(hint);
+      const list = s.rs.filter(r => c === '_in' ? INCOME.has(r.c) : r.c === c);
+      const G = new Map();
+      list.forEach(r => { const k = grpKey(r); if (!G.has(k)) G.set(k, {name: k.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m,p,l) => p + l.toUpperCase()), rs: [], tot: 0}); const g = G.get(k); g.rs.push(r); g.tot += r.v; });
+      [...G.entries()].sort((a,b) => Math.abs(b[1].tot) - Math.abs(a[1].tot)).forEach(([k,g]) => {
+        g.rs.sort((a,b) => b.d.localeCompare(a.d));
+        if (g.rs.length === 1) { box.appendChild(mvRow(g.rs[0])); return; }
+        const open = openGrp.has(c + '|' + k);
+        const h = document.createElement('button'); h.className = 'mv grp fade' + (open ? ' on' : '');
+        const n = document.createElement('span'); n.className='cnt'; n.textContent = '×' + g.rs.length;
+        const tt = document.createElement('span'); tt.className='t'; tt.textContent = g.name;
+        const a = document.createElement('span'); a.className='a'; a.textContent = eur2(g.tot);
+        h.append(n, tt, a); h.onclick = () => { const key = c + '|' + k; openGrp.has(key) ? openGrp.delete(key) : openGrp.add(key); renderMes(); };
+        box.appendChild(h);
+        if (open) g.rs.forEach(r => { const m = mvRow(r); m.classList.add('sub'); box.appendChild(m); });
       });
     }
     C.appendChild(box);
@@ -829,7 +857,11 @@ function confetti(){}
 
 if (!ok) toast('Este navegador não deixa guardar. Abre no Chrome ou Safari.');
 render();
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => r.update()).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !sessionStorage.getItem('mh-up')) { sessionStorage.setItem('mh-up','1'); location.reload(); } });
+}
 }
 </script>
 </body>
