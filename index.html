@@ -704,8 +704,20 @@ async function importPdf(f){
   if (ym) { if (ym[1].length === 4) { Y = +ym[1]; SM = +ym[2]; } else { Y = +ym[3]; } }
   const re = new RegExp('^(\\d{1,2})\\.(\\d\\d) (\\d{1,2})\\.(\\d\\d) (.+?) ' + NUM + ' ' + NUM + '$');
   let bal = pn(si[1]); const rows = []; let maxM = 0;
-  sec.split('\n').forEach(ln => {
-    const m = ln.trim().match(re); if (!m) return;
+  // um movimento pode vir partido em duas ou três linhas no PDF: junta-as até fazer sentido
+  const LL = sec.split('\n'), dateStart = /^\d{1,2}\.\d\d \d{1,2}\.\d\d /;
+  const joined = [];
+  for (let i = 0; i < LL.length; i++) {
+    let ln = LL[i].trim();
+    // texto da margem (morada do banco) pode vir colado antes da data: começa na data
+    const k0 = ln.search(/(^|\s)\d{1,2}\.\d\d \d{1,2}\.\d\d /); if (k0 > 0) ln = ln.slice(k0).trim();
+    if (dateStart.test(ln) && !re.test(ln)) {
+      for (let j = 1; j <= 2 && i + j < LL.length; j++) { const nx = LL[i+j].trim(); if (dateStart.test(nx)) break; const tryLn = (ln + ' ' + nx).replace(/\s+/g, ' '); if (re.test(tryLn)) { ln = tryLn; i += j; break; } }
+    }
+    joined.push(ln);
+  }
+  joined.forEach(ln => {
+    const m = ln.match(re); if (!m) return;
     const amt = pn(m[6]), nb = pn(m[7]);
     let sign = Math.abs(Math.round((bal-amt)*100)/100 - nb) < 0.005 ? -1 : Math.abs(Math.round((bal+amt)*100)/100 - nb) < 0.005 ? 1 : null;
     if (!sign) sign = nb < bal ? -1 : 1;
@@ -767,7 +779,8 @@ async function buscarGmail(){
       $('gmail').textContent = 'A ler ' + (lidos + falhas + 1) + ' de ' + novos.length + '…';
       try {
         var msg = null; msg = await gGet('messages/' + m.id + '?format=full', tok);
-        const parts = pdfParts(msg.payload);
+        // cada email traz também PDF informativos do banco: só interessa o do extrato
+        const all = pdfParts(msg.payload), ext = all.filter(p => /extrato/i.test(p.filename)), parts = ext.length ? ext : all.slice(0, 1);
         if (!parts.length) throw new Error('email sem PDF');
         for (const p of parts) {
           const a = await gGet('messages/' + m.id + '/attachments/' + p.body.attachmentId, tok);
