@@ -17,8 +17,8 @@
 /* VOICE: sóbrio, poucas palavras. IDEA: uma planta de arquitetura das tuas contas: linhas finas, cotas, números grandes.
    PICTURE: o número do mês, grande e leve, sobre uma régua de categorias. COLOUR: pedra, tinta, um verde fundo só para o que cresce (poupança).
    TYPE: Inter Tight leve para números e títulos, Inter para o resto. LAYOUT: uma coluna, muito ar, réguas de 1px. */
-:root{color-scheme:light;--bg:#F2F1ED;--ink:#151515;--mute:#8A8984;--line:#D9D7D1;--soft:#E7E5E0;--save:#2F5D50;--saveS:#DDE6E1;--warn:#8C3B2E}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121212;--ink:#ECEAE5;--mute:#8C8A85;--line:#2B2A28;--soft:#1D1C1B;--save:#86BBA6;--saveS:#1E2A26;--warn:#D9897A}}
+:root{color-scheme:light;--terra:#C4673F;--ochre:#D4A042;--sage:#6E9479;--slate:#4F6D8A;--rose:#B9809A;--umber:#8C7A5B;--steel:#7A9BA8;--olive:#9C9A5E;--plum:#6B6390;--sand:#C9B28F;--bg:#F2F1ED;--ink:#151515;--mute:#8A8984;--line:#D9D7D1;--soft:#E7E5E0;--save:#2F5D50;--saveS:#DDE6E1;--warn:#8C3B2E}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--terra:#D98260;--ochre:#E0B45E;--sage:#8DB397;--slate:#7C9BB8;--rose:#CF9DB3;--umber:#AD9A78;--steel:#98B7C3;--olive:#B8B67D;--plum:#9A92C2;--sand:#D9C4A3;--bg:#121212;--ink:#ECEAE5;--mute:#8C8A85;--line:#2B2A28;--soft:#1D1C1B;--save:#86BBA6;--saveS:#1E2A26;--warn:#D9897A}}
 *{box-sizing:border-box;min-width:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip;font-feature-settings:"tnum" 1,"cv11" 1}
@@ -40,7 +40,8 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-of
 .seg{display:flex;gap:28px;margin:18px 0 0;border-bottom:1px solid var(--line)}
 .seg button{padding:10px 0 12px;color:var(--mute);font-size:15px;position:relative;min-height:44px}
 .seg button.on{color:var(--ink)}
-.seg button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--ink)}
+.seg button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--terra)}
+#tabContas.on::after{background:var(--save)}
 </style>
 <header class="hd"><div class="brand">Mealheiro</div><button id="menu" class="dots" aria-label="Os teus dados">···</button></header>
 
@@ -73,7 +74,19 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-of
 .facts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font-size:14px;color:var(--mute)}
 .facts b{font-weight:500;color:var(--ink)}
 .facts .g b{color:var(--save)}
-.ruler{display:flex;height:6px;margin-top:30px;background:var(--soft);overflow:hidden}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+.tile{padding:14px 12px 12px;background:color-mix(in srgb,var(--c) 15%,var(--bg));border-top:3px solid var(--c);animation:fade .5s ease both}
+.tile:nth-child(2){animation-delay:.06s}.tile:nth-child(3){animation-delay:.12s}
+.tile small{display:block;font-size:12px;color:var(--mute)}.tile b{display:block;font:400 clamp(17px,5vw,22px)/1.2 "Inter Tight",Inter,system-ui,sans-serif;white-space:nowrap;margin-top:4px}
+.donut{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:center;margin-top:30px}
+.donut svg{width:150px;height:150px;overflow:visible}
+.donut .ctr{font:300 26px "Inter Tight",Inter,system-ui,sans-serif;fill:var(--ink)}.donut .ctr2{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+.dleg{display:grid;gap:7px;font-size:13px}.dleg span{display:flex;align-items:center;gap:8px}.dleg span::before{content:"";width:9px;height:9px;flex:none;background:var(--c)}.dleg em{font-style:normal;color:var(--mute);margin-left:auto}
+@media(max-width:360px){.donut{grid-template-columns:1fr;justify-items:center}}
+.bbar{display:flex;height:12px;margin-top:26px;overflow:hidden}.bbar i{display:block;height:100%;transition:flex-basis 1s cubic-bezier(.2,.8,.2,1)}
+.bleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin-top:8px}.bleg span{display:flex;align-items:center;gap:6px}.bleg span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.cat.open{background:color-mix(in srgb,var(--c) 8%,var(--bg));margin:0 -10px;padding:0 10px}
+.ruler{display:flex;height:10px;margin-top:30px;background:var(--soft);overflow:hidden}
 .ruler i{display:block;height:100%;transition:flex-basis .9s cubic-bezier(.2,.8,.2,1);border-right:1px solid var(--bg)}
 .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px}
 </style>
@@ -81,17 +94,17 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-of
   <div class="per"><button id="prev" aria-label="Mês anterior">←</button><div class="pl"><span id="plabel"></span><small id="ptag"></small></div><button id="next" aria-label="Mês seguinte">→</button></div>
   <div class="cap">Gasto</div>
   <div class="big num" id="tout"></div>
-  <div class="facts"><span>Entrou <b id="tin"></b></span><span class="g">Ficou <b id="tleft"></b></span><span id="trate"></span></div>
-  <div class="ruler" id="mix"></div>
-  <div class="ticks"><span>0</span><span id="mixmax"></span></div>
+  <div class="tiles"><div class="tile" style="--c:var(--sage)"><small>Entrou</small><b id="tin"></b></div><div class="tile" style="--c:var(--terra)"><small>Gasto</small><b id="tout2"></b></div><div class="tile" style="--c:var(--ochre)"><small>Ficou</small><b id="tleft"></b></div></div>
+  <div class="donut"><svg id="dn" viewBox="0 0 150 150" role="img" aria-label="Gasto por categoria"></svg><div class="dleg" id="dleg"></div></div>
+  <span id="trate" hidden></span><div id="mix" hidden></div><span id="mixmax" hidden></span>
 
 <style>
 h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:flex;justify-content:space-between}
 .cat{border-top:1px solid var(--line)}
 .cat:last-child{border-bottom:1px solid var(--line)}
 .ch{display:grid;grid-template-columns:minmax(0,1fr) auto 3.2em;gap:14px;align-items:baseline;width:100%;text-align:left;padding:15px 0 13px;position:relative}
-.ch .n{font-size:15px}.ch .v{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:17px;font-weight:400;white-space:nowrap}.ch .p{text-align:right;color:var(--mute);font-size:12px}
-.ch .bar{position:absolute;left:0;bottom:-1px;height:1px;background:var(--ink);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.ch .n{font-size:15px;display:flex;align-items:center;gap:10px}.ch .n::before{content:"";width:9px;height:9px;flex:none;background:var(--c,var(--ink))}.ch .v{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:17px;font-weight:400;white-space:nowrap}.ch .p{text-align:right;color:var(--mute);font-size:12px}
+.ch .bar{position:absolute;left:0;bottom:-1px;height:2px;background:var(--c,var(--ink));transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .cat.open .ch .n{font-weight:500}
 .mv{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:12px;padding:9px 0;font-size:13px;color:var(--mute);border-top:1px dashed var(--line);width:100%;text-align:left}
 .mv>span:first-child{white-space:nowrap}.mv .t{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mv .a{white-space:nowrap;color:var(--ink)}
@@ -104,13 +117,13 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 <style>
 .yr{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:14px;border-bottom:1px solid var(--line)}
 .yb{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;position:relative}
-.yb i{display:block;background:var(--line);transition:height .9s cubic-bezier(.2,.8,.2,1)}
-.yb.on i{background:var(--ink)}
+.yb i{display:block;background:color-mix(in srgb,var(--slate) 30%,var(--bg));transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.yb.on i{background:var(--slate)}
 .yb s{position:absolute;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--save);transition:bottom .9s}
 .yl{display:flex;gap:6px;margin-top:6px}.yl span{flex:1;text-align:center;font-size:10px;color:var(--mute)}
 .yl span.on{color:var(--ink)}
 .lg{font-size:12px;color:var(--mute);margin-top:12px;display:flex;gap:16px}
-.lg span::before{content:"";display:inline-block;width:10px;height:6px;background:var(--ink);margin-right:6px;vertical-align:1px}
+.lg span::before{content:"";display:inline-block;width:10px;height:6px;background:var(--slate);margin-right:6px;vertical-align:1px}
 .lg span.s::before{width:6px;border-radius:50%;background:var(--save)}
 </style>
   <h2><span>Doze meses</span><span id="yavg"></span></h2>
@@ -121,11 +134,11 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 </div>
 
 <style>
-.acc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;width:100%;text-align:left;padding:14px 0 12px;border-top:1px solid var(--line)}
+.acc{box-shadow:inset 2px 0 0 var(--c,transparent);padding-left:12px!important;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;width:100%;text-align:left;padding:14px 0 12px;border-top:1px solid var(--line)}
 .acc .n small{display:block;color:var(--mute);font-size:12px}
 .acc .v{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:17px;white-space:nowrap}
 .acc.neg .v{color:var(--warn)}
-.bank{font-size:12px;color:var(--mute);margin:26px 0 0;display:flex;justify-content:space-between}
+.bank{font-size:12px;color:var(--mute);margin:26px 0 0;display:flex;justify-content:space-between;align-items:center}.bank span{display:flex;align-items:center;gap:8px}.bank span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
 .bank b{font-weight:400;color:var(--ink)}
 .chart{position:relative;height:190px;margin-top:16px}.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .chart text{font:11px Inter,sans-serif;fill:var(--mute)}
@@ -135,7 +148,9 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
   <div class="per"><button id="cprev" aria-label="Mês anterior">←</button><div class="pl"><span id="clabel"></span><small id="ctag"></small></div><button id="cnext" aria-label="Mês seguinte">→</button></div>
   <div class="cap">Poupado</div>
   <div class="big num" id="ptot" style="color:var(--save)"></div>
-  <div class="facts"><span id="pdelta"></span><span>À ordem <b id="pordem"></b></span><span>Tudo <b id="ptudo"></b></span></div>
+  <div class="facts"><span id="pdelta"></span></div>
+  <div class="tiles"><div class="tile" style="--c:var(--save)"><small>Poupança</small><b id="ppoup"></b></div><div class="tile" style="--c:var(--ochre)"><small>À ordem</small><b id="pordem"></b></div><div class="tile" style="--c:var(--slate)"><small>Tudo</small><b id="ptudo"></b></div></div>
+  <div class="bbar" id="bbar"></div><div class="bleg" id="bleg"></div>
   <h2><span>Evolução</span><span id="pgrow"></span></h2>
   <div class="chart" id="chart"></div>
   <div class="ctip" id="ctip"></div>
@@ -146,7 +161,7 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 </div>
 
 <style>
-.fab{position:fixed;right:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--bg);font:200 30px/1 "Inter Tight",sans-serif;display:grid;place-items:center;z-index:5;box-shadow:0 10px 30px rgb(0 0 0/.18);transition:transform .2s}
+.fab{position:fixed;right:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--terra);color:#fff;font:200 30px/1 "Inter Tight",sans-serif;display:grid;place-items:center;z-index:5;box-shadow:0 10px 30px rgb(0 0 0/.18);transition:transform .2s}
 .fab:active{transform:scale(.92)}
 .sheet{position:fixed;inset:0;background:rgb(10 10 10/.35);display:none;align-items:flex-end;justify-content:center;z-index:10;backdrop-filter:blur(2px)}
 .sheet.open{display:flex}
@@ -158,7 +173,7 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 .panel input.money{font:200 44px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
 .chips button{border:1px solid var(--line);padding:8px 12px;font-size:13px;min-height:36px;transition:background .15s,color .15s}
-.chips button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button.sel{background:var(--c,var(--ink));color:#fff;border-color:var(--c,var(--ink))}
 .chk{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:14px}
 .chk input{width:20px;height:20px;margin:0;accent-color:var(--ink);flex:none}
 .box{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;font-size:14px;overflow-wrap:anywhere}.box b{display:block;font:300 26px "Inter Tight",Inter,system-ui,sans-serif}
@@ -338,7 +353,8 @@ function render(){
 }
 
 // ---------- despesas ----------
-const SHADE = i => 'color-mix(in srgb, var(--ink) ' + Math.max(14, 88 - i*11) + '%, var(--bg))';
+const CC = {comer:'terra', entregas:'ochre', super:'sage', casa:'umber', carro:'slate', compras:'rose', viagens:'steel', familia:'plum', ginasio:'olive', subs:'sand', amigos:'ochre', saude:'sage', empregada:'sand', animais:'olive', impostos:'umber', prendas:'rose', outros:'steel', _in:'save'};
+const COL = c => 'var(--' + (CC[c] || 'mute') + ')';
 function renderMes(){
   const P = periods(); if (!P.includes(sel)) sel = P[P.length-1];
   const s = stats(sel), ld = lastData();
@@ -346,21 +362,22 @@ function renderMes(){
   $('ptag').textContent = sel === CUR ? 'mês atual' : sel > CUR ? 'futuro' : 'fechado';
   $('prev').disabled = sel <= P[0]; $('next').disabled = sel >= P[P.length-1];
   bigNum($('tout'), s.out);
-  $('tin').textContent = eur(s.inn); $('tleft').textContent = eur(s.left);
+  $('tin').textContent = eur(s.inn); $('tleft').textContent = eur(s.left); $('tout2').textContent = eur(s.out);
   $('trate').textContent = s.inn > 0 ? (s.left >= 0 ? 'Poupaste ' + Math.round(s.left/s.inn*100) + '%' : 'Gastaste mais ' + Math.round(-s.left/s.inn*100) + '%') : '';
   const ent = Object.entries(s.by).filter(e => e[1] > 0.5).sort((a,b) => b[1]-a[1]);
   // régua: todas as categorias, da maior para a menor
   const M = $('mix'); M.textContent = '';
   const ref = Math.max(s.out, s.inn, 1);
-  ent.forEach(([c,v],i) => { const it = document.createElement('i'); it.style.background = SHADE(i); it.style.flexBasis = '0%'; it.title = CATS[c].n; M.appendChild(it); requestAnimationFrame(() => requestAnimationFrame(() => it.style.flexBasis = (v/ref*100) + '%')); });
+  ent.forEach(([c,v],i) => { const it = document.createElement('i'); it.style.background = COL(c); it.style.flexBasis = '0%'; it.title = CATS[c].n; M.appendChild(it); requestAnimationFrame(() => requestAnimationFrame(() => it.style.flexBasis = (v/ref*100) + '%')); });
   $('mixmax').textContent = s.inn > s.out ? 'entrou ' + eur(s.inn) : eur(s.out);
   $('ncat').textContent = ent.length ? ent.length + ' categorias' : '';
+  drawDonut(ent, s);
   const C = $('cats'); C.textContent = '';
   if (selCat && !s.rs.some(r => r.c === selCat)) selCat = null;
   const top = ent.length ? ent[0][1] : 1;
   const rows = ent.slice(); const inc = s.rs.filter(r => INCOME.has(r.c)); if (inc.length) rows.push(['_in', s.inn]);
   rows.forEach(([c,v]) => {
-    const box = document.createElement('div'); box.className = 'cat' + (selCat===c ? ' open' : '');
+    const box = document.createElement('div'); box.className = 'cat' + (selCat===c ? ' open' : ''); box.style.setProperty('--c', COL(c));
     const h = document.createElement('button'); h.className = 'ch';
     const n = document.createElement('span'); n.className='n'; n.textContent = c === '_in' ? 'Entradas' : CATS[c].n;
     const vv = document.createElement('span'); vv.className='v'; vv.textContent = eur(v);
@@ -401,12 +418,28 @@ function renderMes(){
   $('foot').textContent = ld ? 'Extratos até ' + (+ld.slice(8)) + ' ' + MES[+ld.slice(5,7)-1] + ' ' + ld.slice(0,4) + '.' : '';
 }
 
+function drawDonut(ent, s){
+  const svg = $('dn'), L = $('dleg'); L.textContent = '';
+  const R0 = 62, W = 16, C = 2*Math.PI*R0, tot = ent.reduce((a,e) => a + e[1], 0);
+  let h = '<circle cx="75" cy="75" r="'+R0+'" fill="none" stroke="var(--soft)" stroke-width="'+W+'"/>', acc = 0;
+  ent.forEach(([c,v]) => { const f = v/(tot||1), len = Math.max(0, f*C - 2);
+    h += '<circle class="arc" cx="75" cy="75" r="'+R0+'" fill="none" stroke="'+COL(c)+'" stroke-width="'+W+'" stroke-dasharray="0 '+C+'" data-d="'+len.toFixed(1)+' '+(C-len).toFixed(1)+'" stroke-dashoffset="'+(-acc*C).toFixed(1)+'" transform="rotate(-90 75 75)" style="transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)"/>';
+    acc += f; });
+  const pc = s.inn > 0 ? Math.round(Math.max(0, s.left)/s.inn*100) + '%' : eur(s.out);
+  h += '<text class="ctr" x="75" y="78" text-anchor="middle">'+pc+'</text><text class="ctr2" x="75" y="97" text-anchor="middle">'+(s.inn > 0 ? 'ficou' : 'gasto')+'</text>';
+  svg.innerHTML = h;
+  requestAnimationFrame(() => requestAnimationFrame(() => svg.querySelectorAll('.arc').forEach(a => a.setAttribute('stroke-dasharray', a.dataset.d))));
+  const top = ent.slice(0,5), rest = ent.slice(5).reduce((a,e) => a + e[1], 0);
+  top.forEach(([c,v]) => { const sp = document.createElement('span'); sp.style.setProperty('--c', COL(c)); sp.append(CATS[c].n); const em = document.createElement('em'); em.textContent = Math.round(v/(tot||1)*100) + '%'; sp.appendChild(em); L.appendChild(sp); });
+  if (rest > 0) { const sp = document.createElement('span'); sp.style.setProperty('--c','var(--line)'); sp.append('Resto'); const em = document.createElement('em'); em.textContent = Math.round(rest/(tot||1)*100) + '%'; sp.appendChild(em); L.appendChild(sp); }
+}
+
 // ---------- poupanças ----------
 const BANKS = [
-  {n:'ActivoBank', a:[['conta_simples','Conta à ordem',0],['poupeup','PoupeUp',1],['depositos','Depósitos a prazo',1]]},
-  {n:'Trade Republic', a:[['trade_republic','Conta com juros',1]]},
-  {n:'Revolut', a:[['revolut_corrente','Conta-corrente',0],['revolut','Reforçada e investimento',1]]},
-  {n:'Universo', a:[['divida_cartao','Cartão, por pagar',-1]]},
+  {n:'ActivoBank', c:'sage', a:[['conta_simples','Conta à ordem',0],['poupeup','PoupeUp',1],['depositos','Depósitos a prazo',1]]},
+  {n:'Trade Republic', c:'slate', a:[['trade_republic','Conta com juros',1]]},
+  {n:'Revolut', c:'plum', a:[['revolut_corrente','Conta-corrente',0],['revolut','Reforçada e investimento',1]]},
+  {n:'Universo', c:'terra', a:[['divida_cartao','Cartão, por pagar',-1]]},
 ];
 const LASTDAY = (y,m) => new Date(y, m, 0).getDate();
 let cm = null;
@@ -425,7 +458,11 @@ function renderContas(){
   $('cprev').disabled = i <= 0; $('cnext').disabled = i >= ms.length-1;
   bigNum($('ptot'), poup(row));
   if (prev) { const d = poup(row) - poup(prev); $('pdelta').innerHTML = ''; const b = document.createElement('b'); b.textContent = (d >= 0 ? '+' : '−') + eur(Math.abs(d)); b.style.color = d >= 0 ? 'var(--save)' : 'var(--warn)'; $('pdelta').append(b, ' face a ' + MES[+ms[i-1].slice(5)-1]); } else $('pdelta').textContent = '';
-  $('pordem').textContent = eur(ordem(row)); $('ptudo').textContent = eur(tudo(row));
+  $('pordem').textContent = eur(ordem(row)); $('ptudo').textContent = eur(tudo(row)); $('ppoup').textContent = eur(poup(row));
+  const BB = $('bbar'), BL = $('bleg'); BB.textContent = ''; BL.textContent = '';
+  const bt = BANKS.map(b => [b, b.a.reduce((q,[k,,t]) => q + Math.max(0, val(row,k,t)), 0)]).filter(x => x[1] > 0), bsum = bt.reduce((a,x) => a + x[1], 0) || 1;
+  bt.forEach(([b,v]) => { const it = document.createElement('i'); it.style.background = 'var(--' + b.c + ')'; it.style.flexBasis = '0%'; BB.appendChild(it); requestAnimationFrame(() => requestAnimationFrame(() => it.style.flexBasis = (v/bsum*100) + '%'));
+    const sp = document.createElement('span'); sp.style.setProperty('--c', 'var(--' + b.c + ')'); sp.textContent = b.n + ' ' + Math.round(v/bsum*100) + '%'; BL.appendChild(sp); });
   // gráfico
   const sm = ms.filter(m => D.saldos[m]).slice(-12);
   const pts = sm.map(m => ({m, v: poup(rowOf(m))}));
@@ -434,9 +471,9 @@ function renderContas(){
   // contas
   const L = $('clist'); L.textContent = '';
   BANKS.forEach(b => {
-    const h = document.createElement('div'); h.className='bank'; const hn = document.createElement('span'); hn.textContent = b.n; const hv = document.createElement('b'); hv.textContent = eur2(b.a.reduce((q,[k,,t]) => q + val(row,k,t), 0)); h.append(hn, hv); L.appendChild(h);
+    const h = document.createElement('div'); h.className='bank'; h.style.setProperty('--c', 'var(--' + b.c + ')'); const hn = document.createElement('span'); hn.textContent = b.n; const hv = document.createElement('b'); hv.textContent = eur2(b.a.reduce((q,[k,,t]) => q + val(row,k,t), 0)); h.append(hn, hv); L.appendChild(h);
     b.a.forEach(([k,n,t]) => { const v = val(row,k,t);
-      const a = document.createElement('button'); a.className = 'acc' + (v < 0 ? ' neg' : '');
+      const a = document.createElement('button'); a.className = 'acc' + (v < 0 ? ' neg' : ''); a.style.setProperty('--c', 'var(--' + b.c + ')');
       const l = document.createElement('span'); l.className='n'; l.textContent = n; const sm2 = document.createElement('small'); sm2.textContent = (t===1 ? 'Poupança' : t===0 ? 'À ordem' : 'Crédito') + ((D.saldos[cm]||{})[k] === undefined ? ' · último conhecido' : ''); l.appendChild(sm2);
       const r = document.createElement('span'); r.className='v'; r.textContent = (t < 0 && v === 0) ? '0 €' : eur2(v);
       a.append(l, r); a.onclick = () => openSal(k, n, Math.abs(v)); L.appendChild(a); });
@@ -488,7 +525,7 @@ $('next').onclick = () => { const P = periods(), i = P.indexOf(sel); if (i < P.l
 let fcat = 'comer';
 function openSheet(){ $('fval').value=''; $('fdesc').value=''; $('fdate').value=todayStr; fcat='comer'; drawCats(); $('sheet').classList.add('open'); setTimeout(()=>$('fval').focus(),150); }
 function drawCats(){ const C=$('fcats'); C.textContent='';
-  PICK.forEach(c => { const b=document.createElement('button'); b.textContent=CATS[c].n; b.className=c===fcat?'sel':''; b.onclick=()=>{fcat=c; drawCats();}; C.appendChild(b); }); }
+  PICK.forEach(c => { const b=document.createElement('button'); b.textContent=CATS[c].n; b.className=c===fcat?'sel':''; b.style.setProperty('--c', COL(c)); b.onclick=()=>{fcat=c; drawCats();}; C.appendChild(b); }); }
 $('fab').onclick = openSheet;
 $('mao1').onclick = () => { D.saldos[todayStr.slice(0,7)] = D.saldos[todayStr.slice(0,7)] || {}; save(); render(); openSheet(); };
 $('fsave').onclick = () => {
@@ -512,7 +549,7 @@ function openCat(r){
   drawCCats(); $('catsheet').classList.add('open');
 }
 function drawCCats(){ const C=$('ccats'); C.textContent='';
-  ALLC.forEach(c => { const b=document.createElement('button'); b.textContent=CATS[c].n; b.className=c===ccat?'sel':''; b.setAttribute('aria-label',CATS[c].n); b.onclick=()=>{ccat=c; drawCCats();}; C.appendChild(b); });
+  ALLC.forEach(c => { const b=document.createElement('button'); b.textContent=CATS[c].n; b.className=c===ccat?'sel':''; b.style.setProperty('--c', COL(c)); b.setAttribute('aria-label',CATS[c].n); b.onclick=()=>{ccat=c; drawCCats();}; C.appendChild(b); });
   $('ccatname').textContent = CATS[ccat].n; }
 function hash(s){ let h = 5381; for (let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))>>>0; return h.toString(36); }
 $('csave').onclick = () => {
