@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -36,6 +37,7 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-of
 <style>
 .hd{display:flex;align-items:center;justify-content:space-between;height:44px}
 .brand{font-weight:400;font-size:17px;letter-spacing:-.01em}
+.gbtn{font-size:13px;min-height:44px;padding:0 4px;color:var(--ink);border-bottom:1px solid var(--terra);line-height:1.2;height:auto;margin-right:6px}.gbtn.busy{color:var(--mute);border-color:var(--line)}
 .dots{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);font-size:18px;letter-spacing:2px}
 .seg{display:flex;gap:28px;margin:18px 0 0;border-bottom:1px solid var(--line)}
 .seg button{padding:10px 0 12px;color:var(--mute);font-size:15px;position:relative;min-height:44px}
@@ -43,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-of
 .seg button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--terra)}
 #tabContas.on::after{background:var(--save)}
 </style>
-<header class="hd"><div class="brand">Mealheiro</div><button id="menu" class="dots" aria-label="Os teus dados">···</button></header>
+<header class="hd"><div class="brand">Mealheiro</div><div style="display:flex;align-items:center"><button id="gmail" class="gbtn" aria-label="Buscar extratos ao Gmail">Buscar extratos</button><button id="menu" class="dots" aria-label="Os teus dados">···</button></div></header>
 
 <style>
 .empty{padding:72px 0 0}
@@ -56,7 +58,8 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--ink);outline-of
 <section id="vazio" class="empty" hidden>
   <h2>Ainda vazio.</h2>
   <p>Abre o ficheiro do teu histórico, ou o PDF de um extrato ActivoBank. Tudo fica só neste telemóvel.</p>
-  <button class="btn dark" id="abrir1">Abrir ficheiro</button>
+  <button class="btn dark" id="gmail1">Buscar extratos ao Gmail</button>
+  <button class="btn" id="abrir1">Abrir ficheiro</button>
   <button class="btn" id="mao1">Começar à mão</button>
 </section>
 
@@ -217,7 +220,8 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
 <div class="sheet" id="menusheet"><div class="panel">
   <h3>Os teus dados</h3>
   <p class="sub" id="mstat"></p>
-  <button class="btn dark" id="abrir2" style="margin-top:18px">Abrir ficheiro ou extrato PDF</button>
+  <button class="btn dark" id="gmail2" style="margin-top:18px">Buscar extratos ao Gmail</button>
+  <button class="btn" id="abrir2">Abrir ficheiro ou extrato PDF</button>
   <button class="btn" id="exportar">Guardar uma cópia</button>
   <p class="sub" style="margin-top:16px">Os dados ficam só neste telemóvel. Guarda uma cópia de vez em quando: é com ela que recuperas tudo se mudares de telemóvel.</p>
   <button class="lnk red" id="apagar">Apagar tudo deste telemóvel</button>
@@ -672,6 +676,60 @@ async function importPdf(f){
   return {n, s: 1, label: MES[sm-1]};
 }
 
+
+// ---------- buscar extratos ao Gmail, direto do telemóvel ----------
+// O Mealheiro fala com o Gmail sem passar por nenhum servidor: só lê, e só os emails dos extratos.
+const GCLIENT = '751707104073-0ppv9rfcv95i99a642mo26l5ptcg1e3a.apps.googleusercontent.com';
+const GQ = 'from:activobank.pt subject:"Extrato Combinado" has:attachment newer_than:2y';
+let gTok = null, gBusy = false;
+function gToken(){
+  return new Promise((ok, no) => {
+    if (gTok && gTok.exp > Date.now() + 60000) return ok(gTok.t);
+    if (!window.google || !google.accounts || !google.accounts.oauth2) return no(new Error('Sem ligação à Google. Tenta outra vez daqui a pouco.'));
+    const c = google.accounts.oauth2.initTokenClient({ client_id: GCLIENT, scope: 'https://www.googleapis.com/auth/gmail.readonly',
+      callback: r => { if (r.error) return no(new Error(r.error === 'access_denied' ? 'Não deste autorização.' : 'A Google não deixou entrar.')); gTok = {t: r.access_token, exp: Date.now() + (r.expires_in||3600)*1000}; D.gmailOk = 1; save(); ok(gTok.t); },
+      error_callback: e => no(new Error(e && e.type === 'popup_closed' ? 'Janela da Google fechada.' : 'A janela da Google foi bloqueada.')) });
+    c.requestAccessToken({ prompt: D.gmailOk ? '' : 'consent' });
+  });
+}
+async function gGet(path, tok){
+  const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + path, { headers: { Authorization: 'Bearer ' + tok } });
+  if (r.status === 401) { gTok = null; throw new Error('Sessão da Google expirou. Toca outra vez.'); }
+  if (!r.ok) throw new Error('Gmail respondeu ' + r.status);
+  return r.json();
+}
+const b64 = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+function pdfParts(p, out){ out = out || []; if (!p) return out; if (p.filename && /\.pdf$/i.test(p.filename) && p.body && p.body.attachmentId) out.push(p); (p.parts||[]).forEach(x => pdfParts(x, out)); return out; }
+async function buscarGmail(){
+  if (gBusy) return; gBusy = true;
+  const btns = ['gmail','gmail1','gmail2'].map($); btns.forEach(b => b && b.classList.add('busy'));
+  $('gmail').textContent = 'A procurar…';
+  try {
+    const tok = await gToken();
+    const list = await gGet('messages?maxResults=30&q=' + encodeURIComponent(GQ), tok);
+    const done = new Set(D.gmailDone || []);
+    const novos = (list.messages || []).filter(m => !done.has(m.id)).reverse();
+    if (!novos.length) { toast('Nada de novo no Gmail'); return; }
+    let added = 0, lidos = 0, falhas = 0;
+    for (const m of novos) {
+      $('gmail').textContent = 'A ler ' + (lidos + falhas + 1) + ' de ' + novos.length + '…';
+      try {
+        const msg = await gGet('messages/' + m.id + '?format=full', tok);
+        const parts = pdfParts(msg.payload);
+        for (const p of parts) {
+          const a = await gGet('messages/' + m.id + '/attachments/' + p.body.attachmentId, tok);
+          const r = await importPdf(new Blob([b64(a.data)], {type:'application/pdf'}));
+          added += r.n;
+        }
+        (D.gmailDone = D.gmailDone || []).push(m.id); lidos++; save();
+      } catch (e) { falhas++; console.warn(e); }
+    }
+    save(); render();
+    toast(lidos ? (added ? added + ' movimentos novos de ' + lidos + (lidos > 1 ? ' extratos' : ' extrato') : 'Extratos lidos, sem movimentos novos') + (falhas ? ' · ' + falhas + ' não li' : '') : 'Não consegui ler os extratos');
+  } catch (e) { toast(e.message || 'Não consegui ligar ao Gmail'); }
+  finally { gBusy = false; btns.forEach(b => b && b.classList.remove('busy')); $('gmail').textContent = 'Buscar extratos'; }
+}
+['gmail','gmail1','gmail2'].forEach(id => { const b = $(id); if (b) b.onclick = () => { $('menusheet').classList.remove('open'); buscarGmail(); }; });
 
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('show'),2400); }
 function confetti(){}
