@@ -243,6 +243,7 @@ h2{font-weight:400;font-size:13px;color:var(--mute);margin:52px 0 6px;display:fl
   <button class="btn" id="abrir2">Abrir ficheiro ou extrato PDF</button>
   <button class="btn" id="exportar">Guardar uma cópia</button>
   <p class="sub" style="margin-top:16px">Os dados ficam só neste telemóvel. Guarda uma cópia de vez em quando: é com ela que recuperas tudo se mudares de telemóvel.</p>
+  <div id="gfail" hidden><p class="sub" style="margin-top:18px">Extratos que não consegui ler:</p><div id="gflist"></div><button class="lnk" id="gretry">Tentar outra vez</button></div>
   <button class="btn" id="lockset">Proteger com PIN</button>
   <button class="btn" id="lockbio" hidden>Usar impressão digital</button>
   <button class="lnk" id="lockoff" hidden>Tirar o PIN</button>
@@ -729,7 +730,7 @@ async function importPdf(f){
 // O Mealheiro fala com o Gmail sem passar por nenhum servidor: só lê, e só os emails dos extratos.
 const GCLIENT = '751707104073-0ppv9rfcv95i99a642mo26l5ptcg1e3a.apps.googleusercontent.com';
 const GQ = 'from:activobank.pt subject:"Extrato Combinado" has:attachment newer_than:2y';
-let gTok = null, gBusy = false;
+let gTok = null, gBusy = false, gRetry = false;
 function gToken(){
   return new Promise((ok, no) => {
     if (gTok && gTok.exp > Date.now() + 60000) return ok(gTok.t);
@@ -756,27 +757,35 @@ async function buscarGmail(){
     const tok = await gToken();
     const list = await gGet('messages?maxResults=30&q=' + encodeURIComponent(GQ), tok);
     const done = new Set(D.gmailDone || []);
-    const novos = (list.messages || []).filter(m => !done.has(m.id)).reverse();
-    if (!novos.length) { toast('Nada de novo no Gmail'); return; }
+    const FL = D.gmailFail = D.gmailFail || {};
+    const novos = (list.messages || []).filter(m => !done.has(m.id) && !(FL[m.id] && !gRetry)).reverse();
+    gRetry = false;
+    const nf = Object.keys(FL).length;
+    if (!novos.length) { toast(nf ? 'Nada de novo · ' + nf + (nf > 1 ? ' extratos' : ' extrato') + ' por ler, vê em ···' : 'Nada de novo no Gmail'); return; }
     let added = 0, lidos = 0, falhas = 0;
     for (const m of novos) {
       $('gmail').textContent = 'A ler ' + (lidos + falhas + 1) + ' de ' + novos.length + '…';
       try {
-        const msg = await gGet('messages/' + m.id + '?format=full', tok);
+        var msg = null; msg = await gGet('messages/' + m.id + '?format=full', tok);
         const parts = pdfParts(msg.payload);
+        if (!parts.length) throw new Error('email sem PDF');
         for (const p of parts) {
           const a = await gGet('messages/' + m.id + '/attachments/' + p.body.attachmentId, tok);
           const r = await importPdf(new Blob([b64(a.data)], {type:'application/pdf'}));
           added += r.n;
         }
-        (D.gmailDone = D.gmailDone || []).push(m.id); lidos++; save();
-      } catch (e) { falhas++; console.warn(e); }
+        (D.gmailDone = D.gmailDone || []).push(m.id); delete FL[m.id]; lidos++; save();
+      } catch (e) { falhas++; console.warn(e);
+        const hd = (msg && msg.payload && msg.payload.headers) || [], subj = (hd.find(h => /^subject$/i.test(h.name)) || {}).value || 'Extrato';
+        const why = e && e.name === 'PasswordException' ? 'PDF com palavra-passe' : /ActivoBank|saldos/.test(e && e.message || '') ? 'formato diferente do habitual' : (e && e.message) || 'erro ao ler';
+        FL[m.id] = { d: msg && msg.internalDate ? new Date(+msg.internalDate).toISOString().slice(0,10) : '', s: String(subj).slice(0,80), w: why }; save(); }
     }
     save(); render();
-    toast(lidos ? (added ? added + ' movimentos novos de ' + lidos + (lidos > 1 ? ' extratos' : ' extrato') : 'Extratos lidos, sem movimentos novos') + (falhas ? ' · ' + falhas + ' não li' : '') : 'Não consegui ler os extratos');
+    toast((lidos ? (added ? added + ' movimentos novos de ' + lidos + (lidos > 1 ? ' extratos' : ' extrato') : 'Extratos lidos, sem movimentos novos') : 'Não consegui ler ' + (falhas > 1 ? 'estes ' + falhas + ' extratos' : 'este extrato')) + (falhas ? ' · vê porquê em ···' : ''));
   } catch (e) { toast(e.message || 'Não consegui ligar ao Gmail'); }
   finally { gBusy = false; btns.forEach(b => b && b.classList.remove('busy')); $('gmail').textContent = 'Buscar extratos'; }
 }
+$('gretry').onclick = () => { gRetry = true; $('menusheet').classList.remove('open'); buscarGmail(); };
 ['gmail','gmail1','gmail2'].forEach(id => { const b = $(id); if (b) b.onclick = () => { $('menusheet').classList.remove('open'); buscarGmail(); }; });
 
 // ---------- bloqueio: PIN e impressão digital ----------
@@ -842,7 +851,11 @@ $('lockset').onclick = () => { $('menusheet').classList.remove('open'); firstPin
 $('lockbio').onclick = () => { $('menusheet').classList.remove('open'); bioSetup(); };
 $('lockoff').onclick = () => { LK = null; saveLock(); toast('PIN tirado'); openMenu(); };
 const _openMenu = openMenu;
-openMenu = function(){ _openMenu(); $('lockset').textContent = LK ? 'Mudar o PIN' : 'Proteger com PIN';
+openMenu = function(){ _openMenu();
+  const FL = D.gmailFail || {}, ids = Object.keys(FL); $('gfail').hidden = !ids.length; const gl = $('gflist'); gl.textContent = '';
+  ids.sort((a,b) => (FL[b].d||'').localeCompare(FL[a].d||'')).forEach(id => { const f = FL[id]; const r = document.createElement('div'); r.className = 'mv'; r.style.cursor = 'default';
+    const d = document.createElement('span'); d.textContent = f.d ? (+f.d.slice(8)) + ' ' + MES[+f.d.slice(5,7)-1] + ' ' + f.d.slice(2,4) : '';
+    const s = document.createElement('span'); s.className = 't'; s.textContent = f.s; const w = document.createElement('span'); w.className = 'a'; w.style.color = 'var(--warn)'; w.textContent = f.w; r.append(d, s, w); gl.appendChild(r); }); $('lockset').textContent = LK ? 'Mudar o PIN' : 'Proteger com PIN';
   $('lockbio').hidden = !(LK && !LK.cred && window.PublicKeyCredential); $('lockoff').hidden = !LK; };
 $('menu').onclick = openMenu;
 document.addEventListener('visibilitychange', () => {
